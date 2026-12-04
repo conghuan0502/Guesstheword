@@ -28,37 +28,36 @@
           <p class="subtitle">Guess the phrase from picture clues</p>
         </div>
       </div>
+      <section class="hud" aria-label="Game controls and score">
+        <div class="filter-group" role="group" aria-label="Filter by difficulty">
+          <button type="button" class="chip active" data-difficulty="All">All</button>
+          <button type="button" class="chip" data-difficulty="Easy">Easy</button>
+          <button type="button" class="chip" data-difficulty="Medium">Medium</button>
+          <button type="button" class="chip" data-difficulty="Hard">Hard</button>
+          <button type="button" class="chip chip-action" id="shuffleBtn" title="Shuffle and restart round">
+            <span class="spin-icon">↻</span> Shuffle
+          </button>
+        </div>
 
+        <div class="stats-group">
+          <div class="stat-box">
+            <span class="stat-label">Round</span>
+            <span class="stat-value" id="roundStat">0 / 0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Streak</span>
+            <span class="stat-value streak" id="streakStat">0 🔥</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Score</span>
+            <span class="stat-value score" id="scoreStat">0</span>
+          </div>
+        </div>
+      </section>
     </div>
   </header>
 
   <main class="container">
-    <section class="hud" aria-label="Game controls and score">
-      <div class="filter-group" role="group" aria-label="Filter by difficulty">
-        <button type="button" class="chip active" data-difficulty="All">All</button>
-        <button type="button" class="chip" data-difficulty="Easy">Easy</button>
-        <button type="button" class="chip" data-difficulty="Medium">Medium</button>
-        <button type="button" class="chip" data-difficulty="Hard">Hard</button>
-        <button type="button" class="chip chip-action" id="shuffleBtn" title="Shuffle and restart round">
-          <span class="spin-icon">↻</span> Shuffle
-        </button>
-      </div>
-
-      <div class="stats-group">
-        <div class="stat-box">
-          <span class="stat-label">Round</span>
-          <span class="stat-value" id="roundStat">0 / 0</span>
-        </div>
-        <div class="stat-box">
-          <span class="stat-label">Streak</span>
-          <span class="stat-value streak" id="streakStat">0 🔥</span>
-        </div>
-        <div class="stat-box">
-          <span class="stat-label">Score</span>
-          <span class="stat-value score" id="scoreStat">0</span>
-        </div>
-      </div>
-    </section>
 
     <div class="progress-track" aria-hidden="true">
       <div class="progress-fill" id="progressFill"></div>
@@ -76,10 +75,29 @@
         <span class="points-tag" id="pointsTag">Worth 100 pts</span>
       </div>
 
-      <p class="stage-caption">Say each picture's name out loud and join the sounds to find the phrase</p>
-      <p class="stage-tip">💡 The words only need to <strong>sound</strong> alike — e.g. 🐻 bear + 🦶 foot = <em>bare-foot</em></p>
-      <div class="pictures-stage" id="picturesStage" aria-label="Picture clues">
-        <!-- Picture cards rendered dynamically -->
+      <p class="stage-caption">Say each picture's name out loud and join the sounds to find the phrase
+        <span class="stage-tip">· 💡 they only need to <strong>sound</strong> alike — 🐻 bear + 🦶 foot = <em>bare-foot</em></span></p>
+      <div class="stage-wrap">
+        <div class="pictures-stage" id="picturesStage" aria-label="Picture clues">
+          <!-- Picture cards rendered dynamically -->
+        </div>
+
+        <div class="stage-overlay">
+          <div class="hint-box hidden" id="hintBox">
+            <span class="hint-label">Hint:</span>
+            <span id="hintText"></span>
+          </div>
+
+          <div class="feedback-banner hidden" id="feedbackBanner" role="alert">
+            <div class="feedback-content">
+              <strong id="feedbackTitle"></strong>
+              <span id="feedbackDetail"></span>
+            </div>
+            <button type="button" class="btn btn-primary hidden" id="nextRoundBtn">
+              Next Phrase →
+            </button>
+          </div>
+        </div>
       </div>
 
       <form class="guess-form" id="guessForm" autocomplete="off">
@@ -102,49 +120,31 @@
         <p class="type-help" id="typeHelp">
           Click a box and type · <kbd>Space</kbd> next word · <kbd>⌫</kbd> delete · <kbd>Enter</kbd> check
         </p>
-        <div class="input-row" id="inputRow">
-          <button type="button" class="btn btn-ghost" id="clearGuessBtn">✕ Clear</button>
-          <button type="submit" class="btn btn-primary btn-lg" id="submitGuessBtn">
-            Check answer
-          </button>
+        <div class="choices-box" id="choicesBox" role="group" aria-label="Answer choices: pick the right phrase">
+          <div class="choices-grid" id="choicesGrid"></div>
+        </div>
+        <div class="action-row">
+          <div class="input-row" id="inputRow">
+            <button type="button" class="btn btn-ghost" id="clearGuessBtn">✕ Clear</button>
+            <button type="submit" class="btn btn-primary btn-lg" id="submitGuessBtn">
+              Check answer
+            </button>
+          </div>
+          <div class="assist-bar">
+            <button type="button" class="btn btn-ghost" id="showHintBtn">
+              💡 Hint <span class="cost">(-20)</span>
+            </button>
+            <button type="button" class="btn btn-ghost" id="revealLetterBtn">
+              🔤 Letter <span class="cost">(-15)</span>
+            </button>
+            <button type="button" class="btn btn-ghost danger" id="skipBtn">
+              ⏭️ Skip
+            </button>
+          </div>
         </div>
         <div class="onscreen-kb" id="onscreenKb" aria-label="On-screen keyboard"></div>
       </form>
 
-      <div class="hint-box hidden" id="hintBox">
-        <span class="hint-label">Hint:</span>
-        <span id="hintText"></span>
-      </div>
-
-      <div class="choices-box hidden" id="choicesBox" aria-label="Answer choices">
-        <p class="choices-title">Pick the right phrase:</p>
-        <div class="choices-grid" id="choicesGrid"></div>
-      </div>
-
-      <div class="feedback-banner hidden" id="feedbackBanner" role="alert">
-        <div class="feedback-content">
-          <strong id="feedbackTitle"></strong>
-          <span id="feedbackDetail"></span>
-        </div>
-        <button type="button" class="btn btn-primary hidden" id="nextRoundBtn">
-          Next Phrase →
-        </button>
-      </div>
-
-      <div class="assist-bar">
-        <button type="button" class="btn btn-ghost" id="showHintBtn">
-          💡 Show Hint <span class="cost">(-20)</span>
-        </button>
-        <button type="button" class="btn btn-ghost" id="revealLetterBtn">
-          🔤 Reveal Letter <span class="cost">(-15)</span>
-        </button>
-        <button type="button" class="btn btn-ghost" id="choicesBtn">
-          🎯 Choices <span class="cost">(-30)</span>
-        </button>
-        <button type="button" class="btn btn-ghost danger" id="skipBtn">
-          ⏭️ Skip
-        </button>
-      </div>
     </section>
 
     <!-- Round Complete Summary -->

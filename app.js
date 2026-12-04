@@ -70,7 +70,6 @@
     showHintBtn: document.getElementById('showHintBtn'),
     revealLetterBtn: document.getElementById('revealLetterBtn'),
     skipBtn: document.getElementById('skipBtn'),
-    choicesBtn: document.getElementById('choicesBtn'),
     choicesBox: document.getElementById('choicesBox'),
     choicesGrid: document.getElementById('choicesGrid'),
     shuffleBtn: document.getElementById('shuffleBtn'),
@@ -479,6 +478,7 @@
     const renderRoundToken = `${state.currentIndex}-${Date.now()}`;
     el.picturesStage.dataset.renderToken = renderRoundToken;
     el.picturesStage.classList.toggle('single', pictures.length === 1);
+    el.picturesStage.style.setProperty('--clues', String(Math.max(1, pictures.length)));
 
     pictures.forEach((src, index) => {
       if (index > 0) {
@@ -651,19 +651,18 @@
   }
 
   function showChoices() {
-    if (state.roundFinished || !el.choicesBox.classList.contains('hidden')) return;
+    el.choicesGrid.innerHTML = '';
     const entry = currentPhraseObj();
-    if (!entry) return;
+    if (!entry || state.allPhrases.length < 2) {
+      el.choicesBox.classList.add('hidden');
+      return;
+    }
     const wordCount = (p) => p.trim().split(/\s+/).length;
     const others = shuffleArray(state.allPhrases.filter((p) => p.phrase !== entry.phrase));
     const sameShape = others.filter((p) => wordCount(p.phrase) === wordCount(entry.phrase));
     const pool = [...sameShape, ...others.filter((p) => !sameShape.includes(p))];
     const options = shuffleArray([entry.phrase, ...pool.slice(0, 3).map((p) => p.phrase)]);
 
-    state.pointsRemaining = Math.max(25, state.pointsRemaining - 30);
-    updatePointsTag(true);
-    el.choicesBtn.disabled = true;
-    el.choicesGrid.innerHTML = '';
     options.forEach((text, i) => {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -995,10 +994,8 @@
     el.showHintBtn.disabled = false;
     el.revealLetterBtn.disabled = false;
     el.skipBtn.disabled = false;
-    el.choicesBtn.disabled = state.allPhrases.length < 2;
-    el.choicesBox.classList.add('hidden');
-    el.choicesGrid.innerHTML = '';
-    [el.showHintBtn, el.choicesBtn].forEach((b) => b.classList.remove('nudge-help'));
+    showChoices();
+    el.showHintBtn.classList.remove('nudge-help');
     focusTyping();
   }
 
@@ -1024,12 +1021,11 @@
     el.showHintBtn.disabled = true;
     el.revealLetterBtn.disabled = true;
     el.skipBtn.disabled = true;
-    el.choicesBtn.disabled = true;
     el.choicesGrid.querySelectorAll('.choice-btn').forEach((b) => {
       b.disabled = true;
       if (b.textContent === entry.phrase) b.classList.add('right');
     });
-    [el.showHintBtn, el.choicesBtn].forEach((b) => b.classList.remove('nudge-help'));
+    el.showHintBtn.classList.remove('nudge-help');
 
     state.lastSolved = solved;
     renderBlueprint(entry.phrase);
@@ -1081,12 +1077,10 @@
 
     const lock = lockMatchingWords(guess, entry.phrase);
     const stuck = state.wrongAttempts >= 2
-      ? ' Stuck? Try 🔍 What is it? under a picture, or 🎯 Choices.'
+      ? ' Stuck? Try 🔍 What is it? under a picture, or pick one of the choices.'
       : '';
     if (state.wrongAttempts >= 2) {
-      [el.showHintBtn, el.choicesBtn].forEach((b) => {
-        if (!b.disabled) b.classList.add('nudge-help');
-      });
+      if (!el.showHintBtn.disabled) el.showHintBtn.classList.add('nudge-help');
     }
 
     if (result.status === 'close') {
@@ -1388,7 +1382,6 @@
   el.showHintBtn.addEventListener('click', revealHint);
   el.revealLetterBtn.addEventListener('click', revealOneLetter);
   el.skipBtn.addEventListener('click', skipRound);
-  el.choicesBtn.addEventListener('click', showChoices);
   el.shuffleBtn.addEventListener('click', () => {
     restartAnimation(el.shuffleBtn, 'spinning', 600);
     buildDeck(true);

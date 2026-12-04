@@ -2462,3 +2462,621 @@ kbd {
     position: static;
   }
 }
+
+/* =========================================================
+   One-screen layout: everything fits the viewport, no scrolling.
+   The picture stage takes whatever height is left over and the
+   photos scale to fill it (container query units).
+   ========================================================= */
+
+html {
+  height: 100%;
+}
+
+body {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto; /* only a last resort on very tiny screens; the layout is sized to fit */
+}
+
+/* Header + HUD share one row */
+.topbar {
+  flex: none;
+  position: relative;
+}
+
+.topbar-inner {
+  max-width: 1560px;
+  padding: 8px 20px;
+  flex-wrap: nowrap;
+  gap: 16px;
+}
+
+.brand-logo {
+  width: 38px;
+  height: 38px;
+  font-size: 19px;
+  border-radius: 12px;
+}
+
+.brand h1 {
+  font-size: 1.2rem;
+}
+
+.subtitle {
+  font-size: 0.78rem;
+}
+
+.hud {
+  margin: 0;
+  flex-wrap: nowrap;
+  gap: 12px;
+}
+
+.stat-box {
+  padding: 4px 12px;
+  min-width: 70px;
+  border-radius: 12px;
+}
+
+.stat-label {
+  font-size: 0.66rem;
+}
+
+.stat-value {
+  font-size: 1rem;
+  margin-top: 0;
+}
+
+/* Main column fills the rest of the screen */
+.container {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  max-width: 1560px;
+  padding: 10px 20px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.progress-track {
+  flex: none;
+  height: 6px;
+  margin: 0;
+}
+
+.notice-banner {
+  flex: none;
+  margin: 0;
+  padding: 8px 14px;
+  font-size: 0.85rem;
+}
+
+.game-card {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 20px;
+}
+
+.card-meta {
+  flex: none;
+  margin: 0;
+}
+
+.stage-caption {
+  flex: none;
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.stage-caption .stage-tip {
+  display: inline;
+  margin: 0;
+  font-size: inherit;
+}
+
+/* Picture stage: grows to fill, photos sized from its box */
+.stage-wrap {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 110px;
+}
+
+.pictures-stage {
+  --clues: 2;
+  --m: 1;                 /* 1 = show the "= ?" answer tile */
+  --pad: 14px;
+  --gap: 16px;
+  --conn: 34px;
+  --chrome: 70px;         /* polaroid strip + "What is it?" button */
+  /* --h: tallest a photo can be; --w: widest it can be (up to a 4:3-ish landscape) */
+  --h: min(calc(100cqh - 2 * var(--pad) - var(--chrome)), 600px);
+  --mw: calc(min(var(--h) * 0.5, 190px, 16cqw) * var(--m));
+  --w: min(
+    calc(var(--h) * 1.35),
+    calc((100cqw - 2 * var(--pad) - (var(--clues) - 1 + var(--m)) * (var(--conn) + 2 * var(--gap)) - var(--mw)) / var(--clues))
+  );
+  --th: min(var(--h), var(--w));
+  container-type: size;
+  height: 100%;
+  margin: 0;
+  padding: var(--pad);
+  gap: var(--gap);
+  flex-wrap: nowrap;
+}
+
+.pictures-stage .picture-tile {
+  width: var(--w);
+  height: var(--th);
+}
+
+.pictures-stage .picture-tile.is-photo {
+  height: calc(var(--th) + 22px);
+}
+
+.pictures-stage .clue.is-getty {
+  width: auto;
+}
+
+.pictures-stage .picture-tile.is-getty {
+  height: calc(var(--th) + 22px);
+}
+
+.pictures-stage .plus-connector {
+  flex: none;
+  width: var(--conn);
+  height: var(--conn);
+}
+
+.pictures-stage .mystery-tile {
+  flex: none;
+  width: var(--mw);
+  min-height: var(--mw);
+  padding: 10px;
+}
+
+.pictures-stage .mystery-mark {
+  font-size: clamp(2rem, calc(var(--mw) * 0.4), 4.4rem);
+}
+
+.pictures-stage .clue-word {
+  margin-top: 8px;
+  min-height: 30px;
+}
+
+/* Hint and feedback float over the top of the stage instead of pushing things down */
+.stage-overlay {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  right: 12px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.stage-overlay > * {
+  pointer-events: auto;
+  max-width: 100%;
+  margin: 0;
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(10px);
+}
+
+.stage-overlay .hint-box {
+  padding: 8px 14px;
+  background: linear-gradient(var(--amber-bg), var(--amber-bg)), var(--surface);
+}
+
+.stage-overlay .feedback-banner {
+  padding: 10px 14px;
+  flex-wrap: nowrap;
+}
+
+.stage-overlay .feedback-banner.success {
+  background: linear-gradient(var(--teal-bg), var(--teal-bg)), var(--surface);
+}
+
+.stage-overlay .feedback-banner.close {
+  background: linear-gradient(var(--amber-bg), var(--amber-bg)), var(--surface);
+}
+
+.stage-overlay .feedback-banner.error {
+  background: linear-gradient(var(--danger-bg), var(--danger-bg)), var(--surface);
+}
+
+/* Answer area */
+.guess-form {
+  flex: none;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.blueprint-wrap {
+  margin: 0 auto;
+  padding: 6px 10px;
+}
+
+.word-blueprint {
+  gap: 8px 18px;
+}
+
+.word-blueprint .letter-slot {
+  width: min(clamp(26px, 4.6vh, 40px), calc((100vw - 56px) / 12));
+  height: clamp(32px, 5.6vh, 48px);
+  font-size: clamp(0.95rem, 2.6vh, 1.3rem);
+}
+
+.type-help {
+  margin: 0;
+  font-size: 0.75rem;
+}
+
+/* Choices: always visible, one row of four */
+.choices-box {
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: none;
+}
+
+.choices-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.choice-btn {
+  padding: 8px 10px;
+  font-size: 0.95rem;
+  border-radius: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 10px;
+}
+
+.action-row .assist-bar {
+  padding: 0;
+  gap: 8px;
+}
+
+.guess-form .input-row .btn-primary {
+  min-width: 160px;
+}
+
+.action-row .btn-lg {
+  padding: 9px 20px;
+}
+
+.onscreen-kb {
+  margin-top: 0;
+  gap: 4px;
+}
+
+.kb-key {
+  height: clamp(30px, 5vh, 44px);
+}
+
+/* Summary screen: header, metrics and Play Again stay put; only the recap list scrolls */
+.summary-card:not(.hidden) {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 20px;
+}
+
+.summary-card .summary-header,
+.summary-card .summary-metrics,
+.summary-card .summary-actions {
+  flex: none;
+}
+
+.summary-card .summary-header {
+  margin-bottom: 12px;
+}
+
+.summary-card .summary-trophy {
+  font-size: clamp(1.8rem, 6vh, 3rem);
+}
+
+.summary-card .summary-metrics {
+  margin-bottom: 12px;
+}
+
+.summary-card .recap-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+}
+
+.summary-card .summary-actions {
+  margin-top: 12px;
+}
+
+/* Touch screens: the on-screen keyboard has ✓ and ⌫, so drop the duplicate buttons */
+@media (pointer: coarse) {
+  .action-row .input-row {
+    display: none;
+  }
+}
+
+/* Shorter screens: trim chrome */
+@media (max-height: 820px) {
+  .subtitle,
+  .stage-caption .stage-tip {
+    display: none;
+  }
+
+  .type-help {
+    display: none;
+  }
+
+  .game-card {
+    padding: 12px 16px;
+    gap: 6px;
+  }
+
+  .pictures-stage {
+    --pad: 10px;
+  }
+}
+
+@media (max-height: 600px) {
+  .stage-caption {
+    display: none;
+  }
+
+  .topbar-inner {
+    padding: 5px 16px;
+  }
+
+  .container {
+    padding: 6px 16px 8px;
+    gap: 6px;
+  }
+
+  .pictures-stage {
+    --chrome: 60px;
+  }
+
+  .pictures-stage .clue-word {
+    margin-top: 5px;
+    min-height: 26px;
+  }
+}
+
+/* Medium widths: let the HUD sit under the brand */
+@media (max-width: 900px) {
+  .topbar-inner {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+
+  .subtitle {
+    display: none;
+  }
+
+  .choices-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Phones */
+@media (max-width: 640px) {
+  .topbar-inner {
+    padding: 6px 12px;
+    row-gap: 6px;
+  }
+
+  .brand-logo {
+    width: 30px;
+    height: 30px;
+    font-size: 16px;
+    border-radius: 9px;
+  }
+
+  .brand h1 {
+    font-size: 1.05rem;
+  }
+
+  /* brand + stats on row 1, difficulty chips on row 2 */
+  .hud {
+    display: contents;
+  }
+
+  .stats-group {
+    width: auto;
+    margin-left: auto;
+    gap: 6px;
+  }
+
+  .stat-box {
+    flex: none;
+    min-width: 50px;
+    padding: 2px 8px;
+    border-radius: 10px;
+  }
+
+  .stat-label {
+    font-size: 0.6rem;
+  }
+
+  .stat-value {
+    font-size: 0.9rem;
+  }
+
+  .filter-group {
+    order: 3;
+    width: 100%;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .filter-group .chip {
+    flex: 1 1 auto;
+    padding: 5px 8px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    justify-content: center;
+  }
+
+  .container {
+    padding: 8px 10px 10px;
+    gap: 8px;
+  }
+
+  .game-card {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+
+  .stage-caption {
+    display: none;
+  }
+
+  .pictures-stage {
+    --m: 0;               /* hide "= ?" on phones; the boxes show the answer */
+    --pad: 8px;
+    --gap: 6px;
+    --conn: 24px;
+    --chrome: 62px;
+  }
+
+  .pictures-stage .equals-connector,
+  .pictures-stage .mystery-tile {
+    display: none;
+  }
+
+  .pictures-stage .plus-connector {
+    font-size: 1rem;
+  }
+
+  .pictures-stage .picture-tile.is-photo {
+    padding: 5px 5px 22px;
+    height: calc(var(--th) + 17px);
+  }
+
+  .pictures-stage .photo-shimmer {
+    inset: 5px 5px 22px;
+  }
+
+  .pictures-stage .clue-word {
+    margin-top: 5px;
+    min-height: 26px;
+  }
+
+  .word-blueprint .word-group {
+    gap: 3px;
+  }
+
+  .choices-grid {
+    gap: 6px;
+  }
+
+  .choice-btn {
+    padding: 7px 8px;
+    font-size: 0.85rem;
+  }
+
+  .action-row .btn {
+    padding: 7px 11px;
+    font-size: 0.82rem;
+  }
+
+  .action-row .assist-bar {
+    gap: 6px;
+  }
+
+  .guess-form .input-row .btn-primary {
+    min-width: 0;
+  }
+
+  .stage-overlay .feedback-banner {
+    flex-wrap: wrap;
+    font-size: 0.85rem;
+  }
+}
+
+/* Short phones (with the on-screen keyboard): give the photos more room */
+@media (max-width: 640px) and (max-height: 740px) {
+  .card-meta,
+  .progress-track {
+    display: none;
+  }
+
+  .filter-group .chip {
+    padding: 3px 8px;
+  }
+
+  .stat-label {
+    display: none;
+  }
+
+  .stat-box {
+    padding: 4px 8px;
+  }
+
+  .container {
+    padding: 6px 8px 8px;
+  }
+
+  .game-card {
+    padding: 8px 10px;
+  }
+
+  .blueprint-wrap {
+    padding: 2px 6px;
+  }
+
+  .choice-btn {
+    padding: 5px 8px;
+  }
+
+  .action-row .btn {
+    padding: 5px 10px;
+  }
+
+  .kb-key {
+    height: 30px;
+  }
+
+  .onscreen-kb {
+    gap: 3px;
+  }
+
+  .pictures-stage {
+    --chrome: 54px;
+  }
+
+  .pictures-stage .clue-word {
+    margin-top: 3px;
+    min-height: 24px;
+  }
+
+  .pictures-stage .clue-word-btn {
+    padding: 3px 8px;
+  }
+}
