@@ -47,3 +47,17 @@ Break the ice | photo:broken plate; photo:ice cubes | Start a friendly conversat
 ```bash
 npm test
 ```
+
+## Deploying to GitHub Pages
+
+GitHub Pages only serves static files, so the site is built into `dist/` without the Node server:
+
+```bash
+npm run build
+```
+
+The build downloads any missing photos, resolves Getty embeds, and copies only what the deck uses. In static mode the page reads `stock-cache.json` and `getty-cache.json` instead of calling the server.
+
+Pushing to `main` runs `.github/workflows/deploy.yml`, which tests, builds, and publishes `dist/`. One-time setup: in the repository's **Settings → Pages**, set **Source** to **GitHub Actions**.
+
+After adding phrases, run `npm run build` locally (or just `npm start`) and commit the new files in `photo-cache/` along with `stock-cache.json`, so the published site uses the same photos you checked.

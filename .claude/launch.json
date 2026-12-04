@@ -4,13 +4,18 @@
     {
       "name": "pictophrase",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["server.js"],
+      "runtimeArgs": [
+        "server.js"
+      ],
       "port": 3000
     },
     {
       "name": "pictophrase-alt",
       "runtimeExecutable": "cmd",
-      "runtimeArgs": ["/c", "set PORT=3100&& node server.js"],
+      "runtimeArgs": [
+        "/c",
+        "set PORT=3100&& node server.js"
+      ],
       "port": 3100
     }
   ]

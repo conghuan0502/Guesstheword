@@ -255,9 +255,36 @@
     return state.deck[state.currentIndex] || null;
   }
 
+  // ---- Static hosting (e.g. GitHub Pages): no server, so read the stored
+  // photo list (stock-cache.json) and pre-resolved Getty embeds instead. ----
+  let staticIndex = null;
+
+  function loadStaticIndex() {
+    if (!staticIndex) {
+      const getJson = (file) => fetch(file).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+      staticIndex = Promise.all([getJson('stock-cache.json'), getJson('getty-cache.json')])
+        .then(([photos, getty]) => ({ photos, getty }));
+    }
+    return staticIndex;
+  }
+
+  // Same rules as the server: "photo:brown bear" -> "brown bear"; "images/bear.svg" -> "bear".
+  function stockQueryFor(src) {
+    const raw = String(src || '').trim();
+    const photoMatch = raw.match(/^photo:(.+)$/i);
+    if (photoMatch) return photoMatch[1].trim().slice(0, 100);
+    return raw.replace(/^.*\//, '').replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ').trim().slice(0, 100);
+  }
+
   async function resolveGettyEmbed(targetUrl) {
     if (gettyResolveCache.has(targetUrl)) {
       return gettyResolveCache.get(targetUrl);
+    }
+    if (!state.serverAvailable) {
+      const { getty } = await loadStaticIndex();
+      if (!getty[targetUrl]) throw new Error('Getty embed not included in this build');
+      gettyResolveCache.set(targetUrl, getty[targetUrl]);
+      return getty[targetUrl];
     }
     const res = await fetch(`/api/getty-oembed?url=${encodeURIComponent(targetUrl)}`);
     if (!res.ok) {
@@ -300,6 +327,15 @@
 
   async function getStockPhoto(src) {
     if (stockCache.has(src)) return stockCache.get(src);
+    if (!state.serverAvailable) {
+      const staticJob = loadStaticIndex().then(({ photos }) => {
+        const entry = photos[stockQueryFor(src)];
+        if (!entry) throw new Error('Photo not included in this build');
+        return { ...entry, thumbnail: entry.local || entry.thumbnail, remoteThumbnail: entry.thumbnail };
+      });
+      stockCache.set(src, staticJob);
+      return staticJob;
+    }
     const job = fetch(`/api/stock-photo?src=${encodeURIComponent(src)}`).then(async (res) => {
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
@@ -333,7 +369,6 @@
         preloadImage(kind.src);
         return;
       }
-      if (!state.serverAvailable) return;
       getStockPhoto(kind.src)
         .then((photo) => preloadImage(photo.thumbnail || photo.url))
         .catch(() => {});
@@ -398,9 +433,6 @@
 
     if (!lookup) {
       img.src = classified.src;
-    } else if (!state.serverAvailable) {
-      useFallback();
-      img.classList.add('loaded');
     } else {
       getStockPhoto(classified.src)
         .then((photo) => {
@@ -479,22 +511,18 @@
         tile.classList.add('is-getty');
         const loader = document.createElement('div');
         loader.className = 'getty-loading';
-        loader.textContent = state.serverAvailable
-          ? 'Loading Getty Images clue...'
-          : 'Run "npm start" to load Getty oEmbed clues.';
+        loader.textContent = 'Loading Getty Images clue...';
         tile.appendChild(loader);
 
-        if (state.serverAvailable) {
-          resolveGettyEmbed(classified.targetUrl)
-            .then((data) => {
-              if (el.picturesStage.dataset.renderToken !== renderRoundToken) return;
-              mountGettyFrame(tile, data.embedUrl, data.thumbnailUrl, index);
-            })
-            .catch(() => {
-              if (el.picturesStage.dataset.renderToken !== renderRoundToken) return;
-              loader.textContent = 'Could not load Getty embed. Check ID/URL.';
-            });
-        }
+        resolveGettyEmbed(classified.targetUrl)
+          .then((data) => {
+            if (el.picturesStage.dataset.renderToken !== renderRoundToken) return;
+            mountGettyFrame(tile, data.embedUrl, data.thumbnailUrl, index);
+          })
+          .catch(() => {
+            if (el.picturesStage.dataset.renderToken !== renderRoundToken) return;
+            loader.textContent = 'Could not load this Getty Images photo.';
+          });
       } else {
         mountImageClue(tile, classified, index, renderRoundToken);
       }
@@ -1228,10 +1256,10 @@
 
   async function initPhrases() {
     try {
-      const healthRes = await fetch('/api/health');
-      if (healthRes.ok) {
-        state.serverAvailable = true;
-      }
+      // On static hosting this 404s (or returns a page that isn't our JSON).
+      const healthRes = await fetch('api/health', { cache: 'no-store' });
+      const health = healthRes.ok ? await healthRes.json().catch(() => null) : null;
+      state.serverAvailable = Boolean(health && health.ok);
     } catch (_) {
       state.serverAvailable = false;
     }

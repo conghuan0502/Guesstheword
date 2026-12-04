@@ -224,6 +224,27 @@ async function warmPhotoCache(log) {
   return { ready, total: queries.length };
 }
 
+/**
+ * Look up the embeddable player for a Getty Images link (cached in memory).
+ */
+async function resolveGettyOembed(targetUrl) {
+  if (gettyCache.has(targetUrl)) return gettyCache.get(targetUrl);
+  const oembedUrl = `https://embed.gettyimages.com/oembed?url=${encodeURIComponent(targetUrl)}`;
+  let upstream;
+  try {
+    upstream = await fetch(oembedUrl, { signal: AbortSignal.timeout(10000) });
+  } catch (err) {
+    throw new Error(`Failed to reach Getty oEmbed: ${err.message}`);
+  }
+  if (!upstream.ok) throw new Error(`Getty oEmbed returned HTTP ${upstream.status}`);
+  const parsed = parseGettyOembedPayload(await upstream.json());
+  if (!parsed.embedUrl && !parsed.thumbnailUrl) {
+    throw new Error('Getty oEmbed did not return an embeddable image.');
+  }
+  gettyCache.set(targetUrl, parsed);
+  return parsed;
+}
+
 function isAllowedGettyUrl(rawUrl) {
   try {
     const parsed = new URL(String(rawUrl || ''));
@@ -361,28 +382,10 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    if (gettyCache.has(targetUrl)) {
-      sendJson(res, 200, gettyCache.get(targetUrl));
-      return;
-    }
-
     try {
-      const oembedUrl = `https://embed.gettyimages.com/oembed?url=${encodeURIComponent(targetUrl)}`;
-      const upstream = await fetch(oembedUrl);
-      if (!upstream.ok) {
-        sendJson(res, 502, { error: `Getty oEmbed returned HTTP ${upstream.status}` });
-        return;
-      }
-      const data = await upstream.json();
-      const parsed = parseGettyOembedPayload(data);
-      if (!parsed.embedUrl && !parsed.thumbnailUrl) {
-        sendJson(res, 502, { error: 'Getty oEmbed did not return an embeddable image.' });
-        return;
-      }
-      gettyCache.set(targetUrl, parsed);
-      sendJson(res, 200, parsed);
+      sendJson(res, 200, await resolveGettyOembed(targetUrl));
     } catch (err) {
-      sendJson(res, 502, { error: `Failed to reach Getty oEmbed: ${err.message}` });
+      sendJson(res, 502, { error: err.message });
     }
     return;
   }
@@ -550,4 +553,10 @@ module.exports = {
   pickStockResult,
   cacheControlFor,
   photoForClient,
+  fetchStockPhoto,
+  warmPhotoCache,
+  resolveGettyOembed,
+  PHRASES_FILE,
+  STOCK_CACHE_FILE,
+  PHOTO_DIR,
 };
