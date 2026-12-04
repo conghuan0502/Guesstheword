@@ -1995,7 +1995,8 @@ code {
 }
 
 .mystery-tile.is-solved,
-.mystery-tile.is-skipped {
+.mystery-tile.is-skipped,
+.mystery-tile.is-revealed {
   border-style: solid;
   animation: answerFlip 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
@@ -2014,6 +2015,12 @@ code {
   border-color: var(--danger);
   background: var(--danger-bg);
   color: var(--danger);
+}
+
+.mystery-tile.is-revealed {
+  border-color: var(--violet);
+  background: var(--violet-bg);
+  color: var(--violet);
 }
 
 @keyframes answerFlip {
@@ -2593,13 +2600,13 @@ body {
 .pictures-stage {
   --clues: 2;
   --m: 1;                 /* 1 = show the "= ?" answer tile */
-  --pad: 14px;
-  --gap: 16px;
-  --conn: 34px;
+  --pad: 8px;
+  --gap: 10px;
+  --conn: 30px;
   --chrome: 70px;         /* polaroid strip + "What is it?" button */
   /* --h: tallest a photo can be; --w: widest it can be (up to a 4:3-ish landscape) */
-  --h: min(calc(100cqh - 2 * var(--pad) - var(--chrome)), 600px);
-  --mw: calc(min(var(--h) * 0.5, 190px, 16cqw) * var(--m));
+  --h: min(calc(100cqh - 2 * var(--pad) - var(--chrome)), 900px);
+  --mw: calc(min(var(--h) * 0.4, 170px, 13cqw) * var(--m));
   --w: min(
     calc(var(--h) * 1.35),
     calc((100cqw - 2 * var(--pad) - (var(--clues) - 1 + var(--m)) * (var(--conn) + 2 * var(--gap)) - var(--mw)) / var(--clues))
@@ -2725,7 +2732,13 @@ body {
   font-size: 0.75rem;
 }
 
-/* Choices: always visible, one row of four */
+/* Answer area: only the Check answer button; choices, Clear, Hint, Letter, Skip are hidden */
+.guess-form .choices-box,
+.guess-form #clearGuessBtn,
+.action-row .assist-bar {
+  display: none !important;
+}
+
 .choices-box {
   margin: 0;
   padding: 0;
@@ -2815,11 +2828,12 @@ body {
   margin-top: 12px;
 }
 
-/* Touch screens: the on-screen keyboard has ✓ and ⌫, so drop the duplicate buttons */
-@media (pointer: coarse) {
-  .action-row .input-row {
-    display: none;
-  }
+/* No typing: the boxes only show the answer once Check answer is clicked,
+   so the typing help and on-screen keyboard are hidden and the button always shows */
+.guess-form .type-help,
+.guess-form .onscreen-kb,
+.guess-form .capture-input {
+  display: none !important;
 }
 
 /* Shorter screens: trim chrome */
@@ -2839,7 +2853,7 @@ body {
   }
 
   .pictures-stage {
-    --pad: 10px;
+    --pad: 6px;
   }
 }
 
@@ -3079,4 +3093,13 @@ body {
   .pictures-stage .clue-word-btn {
     padding: 3px 8px;
   }
+}
+
+/* No scoring: the answer is always revealed, so hide score, streak and points */
+.stat-box:has(#streakStat),
+.stat-box:has(#scoreStat),
+#pointsTag,
+.summary-card .summary-metrics,
+.recap-status {
+  display: none !important;
 }

@@ -549,19 +549,25 @@
     if (state.roundFinished) markMystery(state.lastSolved, false);
   }
 
-  function markMystery(solved, animate) {
+  function markMystery(solved, animate, revealed) {
     const mystery = document.getElementById('mysteryTile');
     const entry = currentPhraseObj();
     if (!mystery || !entry) return;
     mystery.classList.toggle('no-anim', animate === false);
-    mystery.classList.add(solved ? 'is-solved' : 'is-skipped');
     mystery.innerHTML = '';
-    const icon = document.createElement('span');
-    icon.className = 'mystery-icon';
-    icon.textContent = solved ? '✓' : '✕';
     const text = document.createElement('span');
     text.className = 'mystery-answer';
     text.textContent = entry.phrase;
+    if (revealed) {
+      // Shown with Check answer: just the phrase, no ✓ / ✕.
+      mystery.classList.add('is-revealed');
+      mystery.append(text);
+      return;
+    }
+    mystery.classList.add(solved ? 'is-solved' : 'is-skipped');
+    const icon = document.createElement('span');
+    icon.className = 'mystery-icon';
+    icon.textContent = solved ? '✓' : '✕';
     mystery.append(icon, text);
   }
 
@@ -797,16 +803,21 @@
     }
   }
 
+  // Players no longer type: the boxes stay empty and Check answer reveals the phrase.
+  const TYPING_ENABLED = false;
+
   function typingActive() {
-    return Boolean(currentPhraseObj()) && !state.roundFinished && !el.gameCard.classList.contains('hidden');
+    return TYPING_ENABLED && Boolean(currentPhraseObj()) && !state.roundFinished && !el.gameCard.classList.contains('hidden');
   }
 
   function afterTypingChange() {
     const entry = currentPhraseObj();
     renderBlueprint(entry.phrase);
     clearTimeout(typing.autoTimer);
-    // Once every box is filled, check the answer automatically.
-    if (emptyCount() === 0 && typedCount() > 0) {
+    // Once every box is filled with the right answer, solve automatically.
+    // (Check answer reveals the answer, so a typo must not auto-submit.)
+    if (emptyCount() === 0 && typedCount() > 0
+      && checkGuess(currentGuess(entry.phrase), entry.phrase).status === 'correct') {
       typing.autoTimer = setTimeout(() => {
         if (typingActive() && emptyCount() === 0) el.guessForm.requestSubmit();
       }, 380);
@@ -916,6 +927,8 @@
             slot.classList.add('just-revealed');
           }
           slot.textContent = ch;
+        } else if (!TYPING_ENABLED) {
+          slot.className = 'letter-slot';
         } else {
           const value = typing.typed[slotK] || '';
           slot.className = value ? 'letter-slot typed editable' : 'letter-slot editable';
@@ -955,7 +968,7 @@
       return;
     }
 
-    state.revealedIndices = starterIndices(entry.phrase, entry.difficulty);
+    state.revealedIndices = TYPING_ENABLED ? starterIndices(entry.phrase, entry.difficulty) : new Set();
     state.lockedIndices = new Set();
     state.revealedWords = new Set();
     state.wrongAttempts = 0;
@@ -1011,7 +1024,7 @@
     }
   }
 
-  function finishRound(solved) {
+  function finishRound(solved, revealed) {
     const entry = currentPhraseObj();
     state.roundFinished = true;
     el.guessInput.disabled = true;
@@ -1029,7 +1042,7 @@
 
     state.lastSolved = solved;
     renderBlueprint(entry.phrase);
-    markMystery(solved, true);
+    markMystery(solved, true, revealed);
     revealAllClueWords();
     state.roundResults.push({
       phrase: entry.phrase,
@@ -1049,58 +1062,24 @@
     if (!entry) return;
 
     clearTimeout(typing.autoTimer);
-    const missing = emptyCount();
-    if (missing > 0) {
-      // Point at the empty boxes instead of counting this as a wrong guess.
-      setFeedback('close', 'Fill every box first', `${missing} box${missing === 1 ? '' : 'es'} still empty.`, false);
-      typing.cursor = firstEmptyEditable();
-      renderBlueprint(entry.phrase, { missing: true });
-      focusTyping();
-      return;
-    }
-
-    const guess = currentGuess(entry.phrase);
-    const result = checkGuess(guess, entry.phrase);
-    if (result.status === 'empty') return;
-
-    if (result.status === 'correct') {
+    if (TYPING_ENABLED && emptyCount() === 0
+      && checkGuess(currentGuess(entry.phrase), entry.phrase).status === 'correct') {
       solveRound(entry);
       return;
     }
+    // Check answer fills the boxes with the answer.
+    revealAnswer(entry);
+  }
 
-    // Wrong or close guess
-    state.wrongAttempts += 1;
-    el.inputRow.classList.remove('shake');
-    void el.inputRow.offsetWidth;
-    el.inputRow.classList.add('shake');
-    restartAnimation(el.wordBlueprint, 'wrong', 550);
-
-    const lock = lockMatchingWords(guess, entry.phrase);
-    const stuck = state.wrongAttempts >= 2
-      ? ' Stuck? Try 🔍 What is it? under a picture, or pick one of the choices.'
-      : '';
-    if (state.wrongAttempts >= 2) {
-      if (!el.showHintBtn.disabled) el.showHintBtn.classList.add('nudge-help');
-    }
-
-    if (result.status === 'close') {
-      // Keep the letters so a small typo can be fixed in place.
-      setFeedback('close', 'Very close!', `Check your spelling — click a box to fix it.${stuck}`, false);
-      typing.lastTyped = -1;
-      ensureCursor();
-      renderBlueprint(entry.phrase, { justLocked: lock.fresh > 0 });
-      focusTyping();
-      return;
-    }
-
-    const lockMsg = lock.matched > 0
-      ? `You got ${lock.matched} of ${lock.total} word${lock.total === 1 ? '' : 's'} right — locked in green.`
-      : 'Say each picture\'s name out loud and listen for the phrase.';
-    setFeedback('error', lock.matched > 0 ? 'Getting there!' : 'Not quite!', `${lockMsg}${stuck}`, false);
-    // Clear the boxes that weren't right; correct words stay locked in.
-    clearUnfixed();
-    renderBlueprint(entry.phrase, { justLocked: lock.fresh > 0 });
-    focusTyping();
+  function revealAnswer(entry) {
+    finishRound(false, true);
+    setFeedback(
+      'close',
+      `Answer: "${entry.phrase}"`,
+      'Press Enter or click Next Phrase.',
+      true
+    );
+    el.nextRoundBtn.focus();
   }
 
   function revealHint() {
