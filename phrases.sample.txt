@@ -1,0 +1,7 @@
+# Sample TXT phrase list (pipe-separated: phrase | pic1; pic2 | hint | category | difficulty | words)
+# "photo:<search words>" finds a free stock photo for that clue. Lines starting with # are ignored.
+Break the ice | photo:broken plate; photo:ice cubes | Start a friendly conversation to ease tension | Idiom | Easy | break; ice
+Piece of cake | photo:slice of cake | Something very easy to accomplish | Idiom | Easy | cake
+Time flies | photo:wall clock; photo:bird wings | Hours seem to pass quickly when you are busy | Idiom | Easy | time; flies
+Night owl | photo:moon night sky; photo:owl | A person who prefers staying awake late | Compound | Easy | night; owl
+Bookworm | photo:open book; photo:earthworm | An avid reader who devours stories | Compound | Easy | book; worm

@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PictoPhrase — Guess the Phrase from Pictures</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="bg-blobs" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="drop-overlay" id="dropOverlay" aria-hidden="true">
+    <div class="drop-overlay-card">
+      <div class="drop-icon">📄</div>
+      <h2>Drop your CSV or TXT phrase file</h2>
+      <p>Your minigame deck will load immediately.</p>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">🖼️</div>
+        <div>
+          <h1>PictoPhrase</h1>
+          <p class="subtitle">Guess the phrase from picture clues</p>
+        </div>
+      </div>
+
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hud" aria-label="Game controls and score">
+      <div class="filter-group" role="group" aria-label="Filter by difficulty">
+        <button type="button" class="chip active" data-difficulty="All">All</button>
+        <button type="button" class="chip" data-difficulty="Easy">Easy</button>
+        <button type="button" class="chip" data-difficulty="Medium">Medium</button>
+        <button type="button" class="chip" data-difficulty="Hard">Hard</button>
+        <button type="button" class="chip chip-action" id="shuffleBtn" title="Shuffle and restart round">
+          <span class="spin-icon">↻</span> Shuffle
+        </button>
+      </div>
+
+      <div class="stats-group">
+        <div class="stat-box">
+          <span class="stat-label">Round</span>
+          <span class="stat-value" id="roundStat">0 / 0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Streak</span>
+          <span class="stat-value streak" id="streakStat">0 🔥</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Score</span>
+          <span class="stat-value score" id="scoreStat">0</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="progress-track" aria-hidden="true">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <div class="notice-banner hidden" id="fileNotice" role="status"></div>
+
+    <!-- Active Game Card -->
+    <section class="game-card" id="gameCard" aria-live="polite">
+      <div class="card-meta">
+        <div class="badges">
+          <span class="badge badge-category" id="categoryBadge">Idiom</span>
+          <span class="badge badge-difficulty" id="difficultyBadge">Easy</span>
+        </div>
+        <span class="points-tag" id="pointsTag">Worth 100 pts</span>
+      </div>
+
+      <p class="stage-caption">Say each picture's name out loud and join the sounds to find the phrase</p>
+      <p class="stage-tip">💡 The words only need to <strong>sound</strong> alike — e.g. 🐻 bear + 🦶 foot = <em>bare-foot</em></p>
+      <div class="pictures-stage" id="picturesStage" aria-label="Picture clues">
+        <!-- Picture cards rendered dynamically -->
+      </div>
+
+      <form class="guess-form" id="guessForm" autocomplete="off">
+        <div class="blueprint-wrap" id="blueprintWrap">
+          <div class="word-blueprint" id="wordBlueprint" role="group" aria-label="Answer letter boxes">
+            <!-- Letter tiles rendered dynamically -->
+          </div>
+          <input
+            type="text"
+            id="guessInput"
+            class="capture-input"
+            aria-label="Type your answer; letters fill the boxes"
+            autocomplete="off"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
+            enterkeyhint="go"
+          >
+        </div>
+        <p class="type-help" id="typeHelp">
+          Click a box and type · <kbd>Space</kbd> next word · <kbd>⌫</kbd> delete · <kbd>Enter</kbd> check
+        </p>
+        <div class="input-row" id="inputRow">
+          <button type="button" class="btn btn-ghost" id="clearGuessBtn">✕ Clear</button>
+          <button type="submit" class="btn btn-primary btn-lg" id="submitGuessBtn">
+            Check answer
+          </button>
+        </div>
+        <div class="onscreen-kb" id="onscreenKb" aria-label="On-screen keyboard"></div>
+      </form>
+
+      <div class="hint-box hidden" id="hintBox">
+        <span class="hint-label">Hint:</span>
+        <span id="hintText"></span>
+      </div>
+
+      <div class="choices-box hidden" id="choicesBox" aria-label="Answer choices">
+        <p class="choices-title">Pick the right phrase:</p>
+        <div class="choices-grid" id="choicesGrid"></div>
+      </div>
+
+      <div class="feedback-banner hidden" id="feedbackBanner" role="alert">
+        <div class="feedback-content">
+          <strong id="feedbackTitle"></strong>
+          <span id="feedbackDetail"></span>
+        </div>
+        <button type="button" class="btn btn-primary hidden" id="nextRoundBtn">
+          Next Phrase →
+        </button>
+      </div>
+
+      <div class="assist-bar">
+        <button type="button" class="btn btn-ghost" id="showHintBtn">
+          💡 Show Hint <span class="cost">(-20)</span>
+        </button>
+        <button type="button" class="btn btn-ghost" id="revealLetterBtn">
+          🔤 Reveal Letter <span class="cost">(-15)</span>
+        </button>
+        <button type="button" class="btn btn-ghost" id="choicesBtn">
+          🎯 Choices <span class="cost">(-30)</span>
+        </button>
+        <button type="button" class="btn btn-ghost danger" id="skipBtn">
+          ⏭️ Skip
+        </button>
+      </div>
+    </section>
+
+    <!-- Round Complete Summary -->
+    <section class="summary-card hidden" id="summaryCard">
+      <div class="summary-header">
+        <div class="summary-trophy" aria-hidden="true">🏆</div>
+        <h2>Deck Complete!</h2>
+        <p id="summarySubtitle">Great job decoding the picture clues.</p>
+      </div>
+
+      <div class="summary-metrics">
+        <div class="metric-card">
+          <span class="metric-value" id="finalScore">0</span>
+          <span class="metric-label">Total Score</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-value" id="finalAccuracy">0%</span>
+          <span class="metric-label">Solved</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-value" id="finalBestStreak">0</span>
+          <span class="metric-label">Best Streak</span>
+        </div>
+      </div>
+
+      <ul class="recap-list" id="recapList"></ul>
+
+      <div class="summary-actions">
+        <button type="button" class="btn btn-primary btn-lg" id="playAgainBtn">
+          Play Again (Shuffled)
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Picture zoom lightbox -->
+  <div class="lightbox hidden" id="lightbox" role="dialog" aria-modal="true" aria-label="Enlarged picture clue">
+    <button type="button" class="icon-close lightbox-close" id="lightboxClose" aria-label="Close enlarged picture">✕</button>
+    <figure class="lightbox-figure">
+      <img id="lightboxImg" alt="Enlarged picture clue">
+      <figcaption class="lightbox-credit hidden" id="lightboxCredit"></figcaption>
+    </figure>
+  </div>
+
+  <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
+
+  <script src="parser.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

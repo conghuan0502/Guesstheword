@@ -1,0 +1,10 @@
+{
+  "name": "pictophrase",
+  "version": "1.0.0",
+  "description": "Guess the phrase from pictures minigame backed by a local CSV/TXT file",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/*.test.js"
+  }
+}
