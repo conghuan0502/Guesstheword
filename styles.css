@@ -3111,17 +3111,17 @@ body {
    ========================================================= */
 
 html {
-  font-size: 120%; /* 19.2px */
+  font-size: 140%; /* 22.4px */
 }
 
 .pictures-stage {
-  --chrome: 80px;
+  --chrome: 92px;
 }
 
 .word-blueprint .letter-slot {
-  width: min(clamp(30px, 5.4vh, 48px), calc((100vw - 56px) / 12));
-  height: clamp(38px, 6.6vh, 58px);
-  font-size: clamp(1.05rem, 3.2vh, 1.6rem);
+  width: min(clamp(32px, 6vh, 56px), calc((100vw - 56px) / 12));
+  height: clamp(40px, 7.4vh, 66px);
+  font-size: clamp(1.05rem, 3.4vh, 1.7rem);
 }
 
 @media (max-height: 600px) {
@@ -3132,7 +3132,7 @@ html {
 
 @media (max-width: 640px) {
   html {
-    font-size: 106.25%; /* 17px */
+    font-size: 118.75%; /* 19px */
   }
 
   .pictures-stage {
